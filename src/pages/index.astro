@@ -74,8 +74,11 @@ const description = 'Aaron Anidjar makes films, takes photographs and builds sof
 
 <style>
     html, body { height: 100%; overflow: hidden; }
+    /* --zoom is how much of the window the wall takes up. 1 is edge to edge, and smaller leaves more sky around it. */
     body {
-        --u: min(1vw, 1.68vh); --u: min(1vw, 1.68svh);
+        --zoom: 0.92;
+        --u: calc(min(1vw, 1.68vh) * var(--zoom)); --u: calc(min(1vw, 1.68svh) * var(--zoom));
+        --spare: calc((1 - var(--zoom)) * 50vh); --spare: calc((1 - var(--zoom)) * 50svh);
         background: #7ba6c4;
     }
     /* The clouds from the Videos page. They fill any window without stretching, and what doesn't fit is
@@ -86,7 +89,7 @@ const description = 'Aaron Anidjar makes films, takes photographs and builds sof
     /* Widths in each row add up to the same total, so both rows end at the same edges.
        Everything sits on its row's bottom line, big beside small. */
     main {
-        height: 100%; width: calc(var(--u) * 92); margin-inline: auto; padding-block: calc(var(--u) * 2.6) calc(var(--u) * 1.6);
+        height: 100%; width: calc(var(--u) * 92); margin-inline: auto; padding-block: calc(var(--u) * 2.6 + var(--spare)) calc(var(--u) * 1.6 + var(--spare));
         display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; align-content: space-between;
     }
     header { width: calc(var(--u) * 31); align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; }
@@ -124,8 +127,8 @@ const description = 'Aaron Anidjar makes films, takes photographs and builds sof
 
     /* phones and tall windows: the name, one big picture, then two rows of two */
     @media (max-aspect-ratio: 11/10) {
-        body { --u: min(1vw, 0.53vh); --u: min(1vw, 0.53svh); }
-        main { width: calc(var(--u) * 88); padding-block: calc(var(--u) * 6) calc(var(--u) * 4); }
+        body { --zoom: 0.96; --u: calc(min(1vw, 0.53vh) * var(--zoom)); --u: calc(min(1vw, 0.53svh) * var(--zoom)); }     /* phones have less room to give away */
+        main { width: calc(var(--u) * 88); padding-block: calc(var(--u) * 6 + var(--spare)) calc(var(--u) * 4 + var(--spare)); }
         header { width: 100%; display: block; }
         h1 { font-size: calc(var(--u) * 14.4); white-space: nowrap; }
         h1 span { display: inline; }

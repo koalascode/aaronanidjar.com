@@ -6,10 +6,10 @@ import Frame from '../components/Frame.astro';
 import VideoFrame from '../components/VideoFrame.astro';
 
 const kinds = { art: 'Art', video: 'Video', film: 'Film', tv: 'Television', music: 'Music', book: 'Book', other: 'Other' };
-// A favorite with a YouTube link and no picture plays right on the wall.
+// A picture goes up big, and so does a YouTube link if its kind is video. Everything else is listed by name.
 const youtube = (link?: string) => link?.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/)?.[1];
 const things = await Promise.all((await getCollection('favorites')).sort((a, b) => +b.data.added - +a.data.added)
-    .map(async (f) => ({ ...f.data, id: f.id, hasText: !!f.body?.trim(), video: f.data.image ? undefined : youtube(f.data.link), ...(await render(f)) })));
+    .map(async (f) => ({ ...f.data, id: f.id, hasText: !!f.body?.trim(), video: f.data.kind === 'video' && !f.data.image ? youtube(f.data.link) : undefined, ...(await render(f)) })));
 const pictures = things.filter((t) => t.image || t.video);
 const plates = things.filter((t) => !t.image && !t.video);
 ---

@@ -242,7 +242,7 @@ link:
 ---
 Copy this note for each thing you love. The note's name becomes its title.
 
-Paste a picture in and it goes in a frame, or put a YouTube link in **link** and it plays on the wall. Without either it is listed by name.
+Paste a picture in and it goes in a frame, or put a YouTube link in **link** with **kind** set to video and it plays on the wall. Anything else is listed by name, linked if you gave it a link.
 
 **kind** is one of: ${KINDS.join(', ')}. Anything you write here goes on the label.
 `,

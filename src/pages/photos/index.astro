@@ -1,0 +1,28 @@
+---
+import { Image } from 'astro:assets';
+import Room from '../../layouts/Room.astro';
+import Frame from '../../components/Frame.astro';
+import { allPlaces } from '../../lib/places';
+---
+<Room title="Photos" description="Photographs by Aaron Anidjar from Iceland, Hawaii, Acadia, Utah, Costa Rica and Assateague." heading="Photos">
+    <div class="wrap hang">
+        {allPlaces.map((p, i) => (
+            <a class="place" href={`/photos/${p.slug}`}>
+                <Frame>
+                    <Image quality={80} src={p.cover} alt="" width={1080} widths={[640, 1080, 1920]} sizes="(max-width: 760px) 92vw, 56vw" loading={i < 2 ? 'eager' : 'lazy'} />
+                </Frame>
+                <span class="label"><h2>{p.name}</h2><span class="soft">{p.photos.length} photographs</span></span>
+            </a>
+        ))}
+    </div>
+</Room>
+
+<style>
+    .hang { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(72px, 10vw, 160px) clamp(36px, 6vw, 96px); align-items: end; }
+    .place { text-decoration: none; grid-column: span 5; }
+    /* big and small alternate from row to row, like a real wall */
+    .place:nth-child(4n + 1), .place:nth-child(4n) { grid-column: span 7; }
+    .label { margin-top: 28px; }
+    .place :global(.frame img) { aspect-ratio: 3 / 2; }
+    @media (max-width: 760px) { .hang { grid-template-columns: 1fr; } .place:nth-child(n) { grid-column: 1 / -1; } }
+</style>

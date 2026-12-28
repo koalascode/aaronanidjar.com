@@ -1,19 +1,180 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import styles from "../styles/Home.module.css";
+// The front wall. It always fills the screen and never scrolls.
+// Everything is sized in one unit, --u, worked out from whichever of the window's width or
+// height is tighter, so the whole wall scales together and nothing falls off the edge.
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import '../styles/global.css';
+import Frame from '../components/Frame.astro';
+import LinkTabs from '../components/LinkTabs.astro';
+import volcano from '../assets/photos/icelandfinal-4.jpg';
+import horses from '../assets/photos/assateaguefinal-14.jpg';
+import bridge from '../assets/photos/arizonafinal-16.jpg';
+import hummingbird from '../assets/photos/crfinal-13.jpg';
+import glacier from '../assets/photos/icelandfinal-35.jpg';
+import board from '../assets/projects/stackchess-wide.jpg';
+import { getVideos, minutesToRead, noteFor, thumb } from '../lib/videos';
+
+export const prerender = false; // made on request, so the newest video is always the one hanging
+
+const newest = <T extends { data: { date: Date } }>(list: T[]) => list.sort((a, b) => +b.data.date - +a.data.date);
+const projects = (await getCollection('projects', (p) => p.data.image && !p.data.earlier)).sort((a, b) => a.data.order - b.data.order);
+const favorites = (await getCollection('favorites', (f) => f.data.image)).sort((a, b) => +b.data.added - +a.data.added);
+
+// Each picture is a small pile. The first one hangs when you arrive, and the others take their turn.
+const pile = 4;
+const rooms = [
+    { name: 'Photos', href: '/photos', works: [[volcano, 'Iceland'], [horses, 'Assateague'], [bridge, 'Utah'], [hummingbird, 'Costa Rica'], [glacier, 'Iceland']].map(([image, caption]) => ({ image, caption })) },
+    { name: 'Articles', href: '/articles', works: newest(await getCollection('articles')).slice(0, pile).map((a) => ({ title: a.data.title, caption: `${minutesToRead(a.body)} minute read` })) },
+    { name: 'Videos', href: '/videos', works: (await getVideos()).filter((v) => !v.short).slice(0, pile).map((v) => ({ url: thumb(v), caption: v.title, shape: noteFor(v.id).shape })) },
+    { name: 'Projects', href: '/projects', works: projects.slice(0, pile).map((p) => ({ image: p.id === 'stack-chess' ? board : p.data.image, caption: p.data.title })) },
+    { name: 'Favorites', href: '/favorites', works: favorites.slice(0, pile).map((f) => ({ image: f.data.image, caption: [f.data.title, f.data.by].filter(Boolean).join(', ') })) },
+] as { name: string; href: string; works: { image?: ImageMetadata; url?: string; shape?: number; title?: string; caption: string }[] }[];
+const description = 'Aaron Anidjar makes films, takes photographs and builds software. Projects, articles, videos, photos and a room of favorites.';
 ---
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Aaron Anidjar</title>
+        <meta name="description" content={description} />
+        <meta property="og:title" content="Aaron Anidjar" />
+        <meta property="og:description" content={description} />
+        <link rel="canonical" href="https://www.aaronanidjar.com/" />
+        <link rel="icon" href="/favicon.png" type="image/png" />
+    </head>
+    <body class="photo">
+        <div class="sky" aria-hidden="true"><img src="/museum/sky.webp" alt="" width="1416" height="2328" /></div>
+        <main>
+            <header>
+                <h1>Aaron <span>Anidjar</span></h1>
+                <div>
+                    <p>Math, CS, Neuro | Williams College '28</p>
+                    <p class="contact"><a href="mailto:anidjaraaron@gmail.com">Email</a><a href="https://www.youtube.com/@aaronanidjar">YouTube</a><a href="https://github.com/koalascode">GitHub</a></p>
+                </div>
+            </header>
+            {rooms.map(({ name, href, works }) => {
+                const hang = ({ image, url, shape, title, caption }: (typeof works)[number]) =>
+                    image ? <Image quality={80} src={image} alt="" width={1080} widths={[640, 1080, 1600]} sizes="(max-aspect-ratio: 11/10) 90vw, 38vw" loading="eager" data-caption={caption} />
+                    : url ? <img src={url} alt="" data-caption={caption} style={shape && `scale: ${(16 / 9 / shape * 1.025).toFixed(3)}`} />
+                    : <span class="poster" data-caption={caption}>{title}</span>;
+                return (
+                    <a class={`work ${name.toLowerCase()}`} href={href}>
+                        <Frame>{works.slice(0, 1).map(hang)}</Frame>
+                        <span class="label"><strong>{name}</strong><span class="soft">{works[0]?.caption}</span></span>
+                        <template>{works.slice(1).map(hang)}</template>
+                    </a>
+                );
+            })}
+        </main>
+        <LinkTabs />
+    </body>
+</html>
 
+<style>
+    html, body { height: 100%; overflow: hidden; }
+    body {
+        --u: min(1vw, 1.68vh); --u: min(1vw, 1.68svh);
+        background: #7ba6c4;
+    }
+    /* The clouds from the Videos page. They fill any window without stretching, and what doesn't fit is
+       trimmed from the bottom, so the big pale cloud stays behind the name. */
+    .sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+    .sky img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+    .sky::after { content: ''; position: absolute; inset: 0; background: url('/museum/grain.webp') 0 0 / 200px; }
+    /* Widths in each row add up to the same total, so both rows end at the same edges.
+       Everything sits on its row's bottom line, big beside small. */
+    main {
+        height: 100%; width: calc(var(--u) * 92); margin-inline: auto; padding-block: calc(var(--u) * 2.6) calc(var(--u) * 1.6);
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; align-content: space-between;
+    }
+    header { width: calc(var(--u) * 31); align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; }
+    h1 { font-size: calc(var(--u) * 9.4); line-height: 0.86; margin-left: -0.05em; }
+    h1 span { display: block; }
+    header p { font-size: max(15px, var(--u) * 1.5); line-height: 1.35; font-weight: 400; }
+    .contact { display: flex; gap: calc(var(--u) * 1.8); }
+    .contact a { font-weight: 600; padding: 0.5em 0; text-decoration: none; border-bottom: 2px solid currentColor; padding-bottom: 0.15em; }
 
+    .work { width: calc(var(--u) * var(--w)); text-decoration: none; }
+    /* width divided by shape is height, so these widths make the bottom row exactly one height */
+    .photos { --w: 35.6; --shape: 1.5; }
+    .articles { --w: 19.6; --shape: 1; }
+    .videos { --w: 32.75; --shape: 1.7778; }
+    .projects { --w: 29.14; --shape: 1.582; }        /* the shape of a screenshot of a website */
+    .favorites { --w: 24.31; --shape: 1.32; }
+    .work :global(.frame) { --d: calc(var(--u) * 1.1); aspect-ratio: var(--shape); transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    .work:hover :global(.frame) { transform: translateY(calc(var(--u) * -0.35)) scale(1.02); }
+    .work :global(.frame > *) { position: absolute; inset: 0; }
+    .projects :global(img) { object-fit: contain; }     /* never cut words off a screenshot */
+    .videos img { scale: 1.025; }     /* YouTube's thumbnails can have thin black sides */
+    .videos :global(.frame) { overflow: clip; }
+    .poster { display: grid; align-content: end; padding: 7% 8%; background: #0a37c8; color: #fff; font: 750 calc(var(--u) * 2.35) / 1 var(--sans); letter-spacing: -0.035em; text-wrap: balance; }
 
-<Layout>
-    <div class={styles.mainsect} id="maincontent">
-        <a href="/film" class={styles.filmsect} id="film">
-            <h1 class={styles.filmheader}>Videos</h1>
-            <p class={styles.filmmain} id="filmmain">I have been filmmaking for 5 years now and have been recently enamored with investigative journalism. More videos about a variety of subjects will be coming soon. Click below to see the vidoes on my YouTube channel.</p>
-        </a>
-        <a href="/programming" class={styles.programmingsect} id="programming">
-            <h1 class={styles.programmingheader}>Programming</h1>
-            <p class={styles.programmingmain} id="programmingmain">I am a full stack web developer who is always trying to improve and learn new technologies. Most recently I learned Astro, the web framework that this site is built in. To learn more about what I am currently building check my GitHub and my blog.</p>
-        </a>
-    </div>
-</Layout>
+    .label { margin-top: calc(var(--u) * 1.25); font-size: max(13px, var(--u) * 1.15); line-height: 1.35; }
+    .label strong { font-size: max(16px, var(--u) * 1.6); line-height: 1.25; }
+    .label .soft { font-weight: 400; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* squarer windows, such as a tablet on its side: taller pictures use up the extra height */
+    @media (max-aspect-ratio: 7/5) {
+        .photos { --shape: 1.2; }
+        .videos { --shape: 1.3; }
+        .favorites { --shape: 0.965; }
+    }
+
+    /* phones and tall windows: the name, one big picture, then two rows of two */
+    @media (max-aspect-ratio: 11/10) {
+        body { --u: min(1vw, 0.53vh); --u: min(1vw, 0.53svh); }
+        main { width: calc(var(--u) * 88); padding-block: calc(var(--u) * 6) calc(var(--u) * 4); }
+        header { width: 100%; display: block; }
+        h1 { font-size: calc(var(--u) * 14.4); white-space: nowrap; }
+        h1 span { display: inline; }
+        header p { font-size: max(13px, var(--u) * 3.8); }
+        header div { display: flex; justify-content: space-between; align-items: baseline; margin-top: calc(var(--u) * 2.6); }
+        header div p:first-child { display: none; }
+        .contact { gap: calc(var(--u) * 6); }
+        .photos { --w: 88; --shape: 1.72; }
+        .articles { --w: 30; }
+        .videos { --w: 53.4; --shape: 1.7778; }
+        .projects { --w: 45.79; }
+        .favorites { --w: 38.21; --shape: 1.32; }
+        .work :global(.frame) { --d: calc(var(--u) * 2.4); }
+        .poster { font-size: calc(var(--u) * 3.7); }
+        .label { margin-top: calc(var(--u) * 2.4); font-size: max(12px, var(--u) * 3.3); }
+        .label strong { font-size: max(14px, var(--u) * 4.2); line-height: 1.2; }
+    }
+    /* tall phones have room for the lead picture uncropped, and a line of text */
+    @media (max-aspect-ratio: 1/2) {
+        .photos { --shape: 1.5; }
+        header div { display: block; }
+        header div p:first-child { display: block; margin-bottom: calc(var(--u) * 1.5); }
+    }
+</style>
+
+<script>
+    // The wall rehangs itself: every few seconds one picture fades to the next in its pile, and the
+    // label changes with it. A picture is only downloaded when its turn comes. Nothing moves for
+    // people who have asked their device for less motion, or on the picture you are pointing at.
+    const works = [...document.querySelectorAll<HTMLAnchorElement>('.work')].map((work) => ({
+        work,
+        frame: work.querySelector('.frame')!,
+        caption: work.querySelector('.label .soft')!,
+        pile: [...work.querySelector('template')!.content.children] as HTMLElement[],
+    })).filter(({ pile }) => pile.length);
+    let turn = 0;
+
+    async function rehang() {
+        const { work, frame, caption, pile } = works[turn++ % works.length];
+        if (document.hidden || work.matches(':hover, :focus-visible')) return;
+        const old = frame.firstElementChild as HTMLElement;
+        const next = document.importNode(pile[0], true);
+        if (next instanceof HTMLImageElement) try { await next.decode(); } catch { return; }
+        pile.push(old);
+        pile.shift();
+        frame.append(next);
+        await next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, easing: 'ease-in-out' }).finished;
+        old.remove();
+        caption.textContent = next.dataset.caption ?? '';
+    }
+    if (works.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(rehang, 3500);
+</script>

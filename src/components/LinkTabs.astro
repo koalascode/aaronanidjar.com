@@ -1,0 +1,10 @@
+<script>
+    // Links to other sites open a new tab. Links within this one stay in the same tab, and so does
+    // email. It looks at every link on the page, so articles written in Obsidian follow it too.
+    const mine = /^(www\.)?aaronanidjar\.com$/;
+
+    for (const link of document.links) {
+        const { protocol, host, hostname } = new URL(link.href);
+        if (protocol.startsWith('http') && host !== location.host && !mine.test(hostname)) link.target = '_blank';
+    }
+</script>

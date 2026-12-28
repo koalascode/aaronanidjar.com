@@ -1,0 +1,96 @@
+---
+import { getImage } from 'astro:assets';
+import Room from '../../layouts/Room.astro';
+import { allPlaces } from '../../lib/places';
+
+export function getStaticPaths() {
+    return allPlaces.map((place, i) => ({ params: { place: place.slug }, props: { place, next: allPlaces[(i + 1) % allPlaces.length] } }));
+}
+const { place, next } = Astro.props;
+const photos = await Promise.all(place.photos.map(async ({ url, w, h }) => {
+    const size = (width: number) => getImage({ src: url, width, height: Math.round((width * h) / w), quality: 80 });
+    const [small, medium, large] = await Promise.all([size(640), size(1080), size(1920)]);
+    return { ratio: w / h, small: small.src, medium: medium.src, large: large.src };
+}));
+---
+<Room title={`${place.name} photos`} description={`${place.photos.length} photographs of ${place.name} by Aaron Anidjar.`}>
+    <header>
+        <h1>{place.name}</h1>
+        <p>{place.photos.length} photographs</p>
+    </header>
+    <div class="rows">
+        {photos.map((p, i) => (
+            <a href={p.large} data-photo style={`--r:${p.ratio.toFixed(4)}`} aria-label={`${place.name}, photograph ${i + 1}`}>
+                <img src={p.medium} srcset={`${p.small} 640w, ${p.medium} 1080w`} sizes={`(max-width: 600px) 92vw, ${Math.round(p.ratio * 380)}px`} alt="" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />
+            </a>
+        ))}
+    </div>
+    <p class="next"><a class="button" href={`/photos/${next.slug}`}>On to {next.name}</a></p>
+
+    <dialog aria-label={`${place.name} photographs`}>
+        <img alt="" />
+        <div class="bar">
+            <span aria-live="polite"></span>
+            <button class="button" data-step="-1">Previous</button>
+            <button class="button" data-step="1">Next</button>
+            <button class="button" data-close>Close</button>
+        </div>
+    </dialog>
+</Room>
+
+<style>
+    header { padding: clamp(32px, 5vw, 64px) var(--gutter) clamp(24px, 3vw, 40px); }
+    header p { margin-top: 18px; font: 400 0.9375rem/1.4 var(--sans); color: var(--soft); }
+
+    /* Rows that fill the width with nothing cropped. Every photo grows in proportion to its own
+       shape (--r is width divided by height), so all the photos in a row end up equally tall. */
+    .rows { --row: clamp(190px, 25vw, 340px); display: flex; flex-wrap: wrap; gap: clamp(16px, 1.8vw, 26px); padding-inline: var(--gutter); }
+    .rows::after { content: ''; flex: 1000 0 0; }
+    .rows a { flex: var(--r) 1 calc(var(--r) * var(--row)); aspect-ratio: var(--r); background: rgb(0 0 0 / 0.08); box-shadow: 0 2px 3px rgb(0 0 0 / 0.25), 0 8px 12px rgb(0 0 0 / 0.16); cursor: zoom-in; }
+    .rows a:hover { box-shadow: 0 3px 5px rgb(0 0 0 / 0.35), 0 14px 22px rgb(0 0 0 / 0.25); }
+    .rows img { width: 100%; height: 100%; object-fit: cover; }
+    .next { padding: 48px var(--gutter) 0; }
+
+    dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #14161a; color: #f2f0ea; }
+    dialog[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+    dialog img { width: 100%; height: 100%; object-fit: contain; padding: clamp(10px, 2vw, 28px); padding-bottom: 0; }
+    .bar { display: flex; align-items: center; gap: 10px; padding: 14px clamp(12px, 2vw, 28px); font: 400 0.9375rem/1 var(--sans); }
+    .bar span { margin-right: auto; }
+    @media (max-width: 600px) { .rows a { flex-basis: 100%; } .rows::after { display: none; } }
+</style>
+
+<script>
+    const dialog = document.querySelector('dialog')!;
+    const picture = dialog.querySelector('img')!;
+    const count = dialog.querySelector('span')!;
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('a[data-photo]')];
+    let at = 0;
+
+    function show(i: number) {
+        at = (i + links.length) % links.length;
+        const small = links[at].querySelector('img')!;
+        picture.src = small.currentSrc || small.src; // the small one is already here, so show it first
+        const large = new Image();
+        const wanted = at;
+        large.onload = () => { if (wanted === at) picture.src = large.src; };
+        large.src = links[at].href;
+        picture.alt = links[at].getAttribute('aria-label') ?? '';
+        count.textContent = `${at + 1} of ${links.length}`;
+    }
+    links.forEach((link, i) => link.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        show(i);
+        dialog.showModal();
+    }));
+    dialog.addEventListener('click', (event) => {
+        const button = (event.target as Element).closest('button');
+        if (button?.dataset.step) show(at + Number(button.dataset.step));
+        else dialog.close(); // the Close button, or anywhere outside the bar
+    });
+    dialog.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowRight') show(at + 1);
+        if (event.key === 'ArrowLeft') show(at - 1);
+    });
+    dialog.addEventListener('close', () => { links[at].focus(); links[at].scrollIntoView({ block: 'nearest' }); });
+</script>

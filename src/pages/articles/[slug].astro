@@ -1,0 +1,61 @@
+---
+import { getCollection, render } from 'astro:content';
+import Cover from '../../components/Cover.astro';
+import Room from '../../layouts/Room.astro';
+import Frame from '../../components/Frame.astro';
+import { longDate, minutesToRead } from '../../lib/videos';
+
+export async function getStaticPaths() {
+    const all = (await getCollection('articles')).sort((a, b) => +b.data.date - +a.data.date);
+    return all.map((article, i) => ({ params: { slug: article.id }, props: { article, next: all[(i + 1) % all.length] } }));
+}
+const { article, next } = Astro.props;
+const { title, date, excerpt, cover, coverUrl } = article.data;
+const { Content } = await render(article);
+const minutes = minutesToRead(article.body);
+---
+<Room title={title} description={excerpt || title} image={coverUrl ?? cover?.src}>
+    <article>
+        <header>
+            <h1>{title}</h1>
+            <p><time datetime={date.toISOString().slice(0, 10)}>{longDate(date)}</time>, a {minutes} minute read</p>
+        </header>
+        {(cover || coverUrl) && <Frame class="cover"><Cover {cover} {coverUrl} width={1200} height={675} loading="eager" /></Frame>}
+        <div class="prose"><Content /></div>
+    </article>
+    {next.id !== article.id && (
+        <p class="next"><span>Next to read</span><a href={`/articles/${next.id}`}>{next.data.title}</a></p>
+    )}
+</Room>
+
+<style>
+    article { padding: clamp(40px, 6vw, 84px) var(--gutter) 0; }
+    header { max-width: 60rem; margin-inline: auto; }
+    .prose, .next { max-width: 40rem; margin-inline: auto; }
+    h1 { font-size: clamp(2.4rem, 6vw, 4.5rem); line-height: 0.98; }
+    header p { margin-top: 16px; font: 400 0.9375rem/1.4 var(--sans); color: var(--soft); }
+    article :global(.cover) { max-width: 60rem; margin: clamp(36px, 5vw, 60px) auto clamp(64px, 8vw, 96px); aspect-ratio: 16 / 9; }
+
+    .prose { font-family: var(--serif); font-size: 1.1875rem; line-height: 1.65; }
+    .prose :global(> * + *) { margin-top: 1.15em; }
+    .prose :global(h1), .prose :global(h2), .prose :global(h3) { margin-top: 1.7em; font-size: 1.6rem; }
+    .prose :global(h3) { font-size: 1.3rem; }
+    .prose :global(ul), .prose :global(ol) { padding-left: 1.3em; }
+    .prose :global(li + li) { margin-top: 0.4em; }
+    .prose :global(.contains-task-list) { list-style: none; padding-left: 0; }
+    .prose :global(img) { width: auto; max-width: 100%; height: auto; margin-inline: auto; }
+    .prose :global(iframe) { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; }
+    .prose :global(blockquote) { margin-inline: 0; padding-left: 24px; font-style: italic; }
+    .prose :global(blockquote p + p) { margin-top: 0.8em; }
+    .prose :global(mark) { background: #f3dc9a; color: inherit; padding: 0 0.15em; }
+    .prose :global(code) { font-size: 0.86em; background: rgb(255 255 255 / 0.6); padding: 0.1em 0.3em; border-radius: 3px; }
+    .prose :global(pre) { overflow-x: auto; padding: 18px 20px; font-size: 0.9375rem; line-height: 1.55; }
+    .prose :global(pre code) { background: none; padding: 0; font-size: inherit; }
+    .prose :global(table) { display: block; overflow-x: auto; border-collapse: collapse; font: 400 0.9375rem/1.45 var(--sans); }
+    .prose :global(th), .prose :global(td) { padding: 8px 12px; border: 1px solid var(--rule); text-align: left; }
+    .prose :global(hr) { border: 0; border-top: 1px solid var(--rule); margin-block: 2.4em; }
+
+    .next { margin-top: clamp(56px, 7vw, 88px); padding: 24px var(--gutter) 0; border-top: 1px solid var(--rule); }
+    .next span { display: block; font: 400 0.9375rem/1.4 var(--sans); color: var(--soft); }
+    .next a { font: 400 1.5rem/1.25 var(--serif); }
+</style>

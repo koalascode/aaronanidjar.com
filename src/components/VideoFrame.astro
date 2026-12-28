@@ -1,0 +1,45 @@
+---
+import Frame from './Frame.astro';
+// A video on the wall, with no frame. It starts as a plain picture that links to YouTube, and a click swaps in the
+// player. YouTube's player is about a megabyte each, so fifteen of them would make a slow page.
+interface Props { id: string; title: string; image: string; tall?: boolean; eager?: boolean; shape?: number }
+const { id, title, image, tall = false, eager = false, shape } = Astro.props;
+---
+<a class:list={['video', { tall }]} href={`https://www.youtube.com/watch?v=${id}`} data-video={id} data-title={title} aria-label={`Play ${title}`}>
+    <Frame><span class="screen" style={shape && `aspect-ratio: ${shape}`}><img src={image} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" /></span></Frame>
+    <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5 L19.5 12 L7 19.5 Z" fill="currentColor" /></svg></span>
+</a>
+
+<style>
+    .video { display: block; position: relative; text-decoration: none; }
+    .screen { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+    .tall .screen { aspect-ratio: 9 / 16; }
+    .screen img, .screen :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
+    .screen img { scale: 1.025; }      /* some YouTube thumbnails have thin black edges: this crops them off */
+    .play {
+        /* hangs off the corner, so it covers as little of the picture as it can */
+        position: absolute; right: -10px; bottom: -10px; display: grid; place-items: center; width: 52px; height: 52px; z-index: 1;
+        background: #fff; color: #141516; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.1), 0 3px 10px rgb(0 0 0 / 0.28);
+    }
+    .play svg { width: 22px; }
+    .video:hover .play { background: #d5dbe2; }
+    .video.playing .play { display: none; }
+</style>
+
+<script>
+    document.addEventListener('click', (event) => {
+        const link = (event.target as Element).closest<HTMLAnchorElement>('a[data-video]');
+        // Leave cmd-click and friends alone: those mean "open YouTube in a new tab".
+        if (!link || link.classList.contains('playing') || event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        const player = document.createElement('iframe');
+        player.src = `https://www.youtube-nocookie.com/embed/${link.dataset.video}?autoplay=1&rel=0`;
+        player.title = link.dataset.title ?? 'Video';
+        player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        player.allowFullscreen = true;
+        link.querySelector('.screen')!.replaceChildren(player);
+        link.classList.add('playing');
+        link.removeAttribute('href');
+        player.focus();
+    });
+</script>

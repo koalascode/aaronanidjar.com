@@ -1,0 +1,56 @@
+---
+import Room from '../layouts/Room.astro';
+import VideoFrame from '../components/VideoFrame.astro';
+import { getVideos, noteFor, thumb, longDate } from '../lib/videos';
+
+export const prerender = false; // reads YouTube, so new uploads appear without a deploy
+
+const videos = await getVideos();
+const text = (v: (typeof videos)[number]) => noteFor(v.id).description ?? v.description;
+---
+<Room title="Videos" description="Films and videos by Aaron Anidjar, straight from his YouTube channel." heading="Videos" intro="Sorted newest -> oldest" backdrop="sky">
+    <div class="wrap hang">
+        {videos.map((v, i) => {
+            const { festivals } = noteFor(v.id);
+            return (
+                <article class:list={['work', { lead: i === 0, short: v.short }]}>
+                    <VideoFrame id={v.id} title={v.title} image={thumb(v)} tall={v.short} eager={i < 2} shape={noteFor(v.id).shape} />
+                    <div class="label">
+                        <h2>{v.title}</h2>
+                        <p class="soft">{longDate(v.date)}</p>
+                        {text(v) && <p class="text">{text(v)}</p>}
+                        {festivals && (
+                            <details>
+                                <summary>Selected at {festivals.length} festivals</summary>
+                                <ul>{festivals.map((f) => <li>{f}</li>)}</ul>
+                            </details>
+                        )}
+                    </div>
+                </article>
+            );
+        })}
+    </div>
+    <p class="channel"><a class="button" href="https://www.youtube.com/@aaronanidjar">Everything on YouTube</a></p>
+</Room>
+
+<style>
+    .hang { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(80px, 10vw, 160px) clamp(36px, 6vw, 96px); }
+    .work { grid-column: span 6; }
+    .lead { grid-column: 1 / -1; display: grid; grid-template-columns: 9fr 3fr; gap: clamp(28px, 4vw, 56px); align-items: end; }
+    .work:not(.lead):nth-child(odd) { margin-top: clamp(0px, 5vw, 72px); }
+    .short :global(.video) { width: min(56%, 300px); }
+    .work:not(.lead) .label { margin-top: 26px; }
+    h2 { overflow-wrap: anywhere; }
+    .text { margin-top: 8px; }
+    details { margin-top: 4px; }
+    summary { display: inline-block; padding: 10px 0; cursor: pointer; font-weight: 500; text-decoration: underline; text-underline-offset: 0.2em; }
+    summary::-webkit-details-marker { display: none; }
+    details ul { margin: 4px 0 0; padding-left: 1.1em; color: var(--soft); }
+    details li + li { margin-top: 4px; }
+    .channel { padding-inline: var(--gutter); text-align: center; margin-top: clamp(72px, 9vw, 120px); }
+    @media (max-width: 760px) {
+        .hang { grid-template-columns: 1fr; }
+        .work, .work:not(.lead):nth-child(odd) { grid-column: 1 / -1; margin-top: 0; }
+        .lead { grid-template-columns: 1fr; gap: 26px; }
+    }
+</style>

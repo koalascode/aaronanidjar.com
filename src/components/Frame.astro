@@ -1,0 +1,6 @@
+---
+// Hangs whatever is inside it on the wall. See .frame in global.css.
+interface Props { class?: string }
+const { class: extra } = Astro.props;
+---
+<span class:list={['frame', extra]}><slot /></span>

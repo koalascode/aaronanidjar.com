@@ -1,0 +1,8 @@
+---
+// An article's cover, whether it is stored beside the article or hosted elsewhere.
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+interface Props { cover?: ImageMetadata; coverUrl?: string; width: number; height: number; loading?: 'eager' | 'lazy' }
+const { cover, coverUrl, ...size } = Astro.props;
+---
+{cover ? <Image quality={80} src={cover} alt="" {...size} /> : coverUrl ? <Image quality={80} src={coverUrl} alt="" {...size} /> : null}

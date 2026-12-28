@@ -1,0 +1,85 @@
+---
+import '../styles/global.css';
+import LinkTabs from '../components/LinkTabs.astro';
+// Photos that can hang behind a whole room: their size, and the colour to show while they load.
+const backdrops = {
+    sky: { width: 1416, height: 2328, color: '#7ba6c4' },
+    sea: { width: 756, height: 1180, color: '#9db0b5' },
+    leaves: { width: 756, height: 1344, color: '#a9b9bd' },
+};
+interface Props { title: string; description: string; heading?: string; intro?: string; backdrop?: keyof typeof backdrops; image?: string }
+const { title, description, heading, intro, backdrop, image } = Astro.props;
+const photo = backdrop && backdrops[backdrop];
+const rooms = [['Projects', '/projects'], ['Articles', '/articles'], ['Videos', '/videos'], ['Photos', '/photos'], ['Favorites', '/favorites']];
+const here = Astro.url.pathname;
+---
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{`${title} | Aaron Anidjar`}</title>
+        <meta name="description" content={description} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+        <link rel="canonical" href={new URL(here, Astro.site)} />
+        <link rel="icon" href="/favicon.png" type="image/png" />
+    </head>
+    <body class:list={{ photo: backdrop }} style={photo && `background: ${photo.color}`}>
+        {photo && <div class="backdrop" aria-hidden="true"><img src={`/museum/${backdrop}.webp`} alt="" width={photo.width} height={photo.height} style={`--ratio: ${photo.width / photo.height}`} /></div>}
+        <a class="skip" href="#main">Skip to content</a>
+        <header class="top">
+            <a class="name" href="/">Aaron Anidjar</a>
+            <nav aria-label="Rooms">
+                {rooms.map(([label, href]) => <a href={href} aria-current={here.startsWith(href) ? 'page' : undefined}>{label}</a>)}
+            </nav>
+        </header>
+        <main id="main">
+            {heading && <div class="wrap words"><h1>{heading}</h1>{intro && <p>{intro}</p>}</div>}
+            <slot />
+        </main>
+        <footer>
+            <p><a href="mailto:anidjaraaron@gmail.com">Email</a><a href="https://www.youtube.com/@aaronanidjar">YouTube</a><a href="https://github.com/koalascode">GitHub</a></p>
+        </footer>
+        <LinkTabs />
+    </body>
+</html>
+
+<style>
+    /* Stays put behind the page while the photo inside it slides. The specks on top are film grain. */
+    .backdrop { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; z-index: -1; overflow: hidden; }
+    .backdrop img { position: absolute; left: 50%; translate: -50% 0; width: auto; max-width: none; height: max(100.4vw / var(--ratio), 260vh); will-change: transform; }
+    .backdrop::after { content: ''; position: absolute; inset: 0; background: url('/museum/grain.webp') 0 0 / 200px; }
+    .skip { position: absolute; left: -999px; }
+    .skip:focus { left: 12px; top: 12px; z-index: 9; padding: 10px 14px; background: #fff; color: #141516; }
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    main { flex: 1; }
+    .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 28px; padding: 16px var(--gutter); }
+    .name { padding: 10px 0; font: 750 1.1875rem/1.2 var(--sans); letter-spacing: -0.03em; text-decoration: none; }
+    nav { display: flex; flex-wrap: wrap; column-gap: clamp(10px, 2vw, 26px); font: 600 clamp(0.875rem, 3.7vw, 1rem)/1 var(--sans); }
+    nav a { padding: 14px 0 9px; text-decoration: none; border-bottom: 2px solid transparent; }
+    nav a[aria-current] { border-color: currentColor; }
+    .words { padding-block: clamp(28px, 4vw, 60px) clamp(48px, 7vw, 104px); }
+    .words p { margin-top: clamp(16px, 2vw, 28px); text-wrap: balance; max-width: 44ch; font-size: 1.25rem; line-height: 1.4; }
+    footer { margin-top: clamp(96px, 13vw, 200px); }
+    footer p { display: flex; gap: 24px; padding: 0 var(--gutter) 14px; font: 600 1rem/1 var(--sans); }
+    footer p a { padding: 14px 0; }
+</style>
+
+<script>
+    // As you go down the page, the photo behind it goes from its top towards its bottom, at a third of
+    // your speed or less. Things that pass slowly look far away.
+    const photo = document.querySelector<HTMLElement>('.backdrop img');
+    if (photo && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const move = () => {
+            const page = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+            const spare = photo.offsetHeight - photo.parentElement!.offsetHeight;
+            const speed = Math.min(0.33, spare / page);
+            photo.style.transform = `translate3d(0, ${-speed * Math.min(page, Math.max(0, scrollY))}px, 0)`;
+        };
+        addEventListener('scroll', move, { passive: true });
+        addEventListener('resize', move);
+        move();
+    }
+</script>

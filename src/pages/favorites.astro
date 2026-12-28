@@ -1,0 +1,62 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection, render } from 'astro:content';
+import Room from '../layouts/Room.astro';
+import Frame from '../components/Frame.astro';
+import VideoFrame from '../components/VideoFrame.astro';
+
+const kinds = { art: 'Art', video: 'Video', film: 'Film', tv: 'Television', music: 'Music', book: 'Book', other: 'Other' };
+// A favorite with a YouTube link and no picture plays right on the wall.
+const youtube = (link?: string) => link?.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/)?.[1];
+const things = await Promise.all((await getCollection('favorites')).sort((a, b) => +b.data.added - +a.data.added)
+    .map(async (f) => ({ ...f.data, id: f.id, hasText: !!f.body?.trim(), video: f.data.image ? undefined : youtube(f.data.link), ...(await render(f)) })));
+const pictures = things.filter((t) => t.image || t.video);
+const plates = things.filter((t) => !t.image && !t.video);
+---
+<Room title="Favorites" description="Art, television, books and videos that Aaron Anidjar loves." heading="Favorites" intro="">
+    <div class="wrap hang">
+        {pictures.map((t, i) => (
+            <article class:list={['picture', { small: i % 3 === 1 }]} id={t.id}>
+                {t.video
+                    ? <VideoFrame id={t.video} title={t.title} image={`https://i.ytimg.com/vi/${t.video}/hqdefault.jpg`} />
+                    : <Frame><Image quality={80} src={t.image!} alt={`${t.title}${t.by ? ` by ${t.by}` : ''}`} width={1080} widths={[640, 1080, 1920]} sizes="(max-width: 760px) 92vw, 56vw" loading={i < 2 ? 'eager' : 'lazy'} /></Frame>}
+                <div class="label">
+                    <h2>{t.link ? <a href={t.link}>{t.title}</a> : t.title}</h2>
+                    <p>{[t.by, t.year].filter(Boolean).join(', ')}</p>
+                    {t.hasText && <div class="soft"><t.Content /></div>}
+                </div>
+            </article>
+        ))}
+    </div>
+    {plates.length > 0 && (
+        <section>
+            <ul class="wrap">
+                {plates.map((t) => (
+                    <li id={t.id}>
+                        <h2>{t.link ? <a href={t.link}>{t.title}</a> : t.title}</h2>
+                        <div class="note"><p>{[t.by, t.year].filter(Boolean).join(', ')}</p><p class="soft">{kinds[t.kind]}</p>{t.hasText && <div class="text"><t.Content /></div>}</div>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    )}
+</Room>
+
+<style>
+    .hang { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(80px, 10vw, 160px) clamp(36px, 6vw, 96px); align-items: end; }
+    .picture { grid-column: span 7; }
+    .picture.small { grid-column: span 5; }
+    .picture:nth-child(3n) { grid-column: 3 / span 8; }
+    .picture :global(.frame img) { height: auto; }
+    .label { margin-top: 28px; }
+    h2 a { text-decoration: none; }
+
+    section { margin-top: clamp(80px, 10vw, 130px); }
+    ul { list-style: none; margin-block: 0; }
+    li { display: grid; grid-template-columns: 7fr 4fr; gap: 8px clamp(24px, 4vw, 56px); align-items: baseline; padding-block: clamp(20px, 2.4vw, 32px); }
+    li { border-top: 1px solid var(--rule); }
+    li h2 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); }
+    .note { font: 400 0.9375rem/1.5 var(--sans); }
+    li .text { margin-top: 8px; }
+    @media (max-width: 760px) { .hang { grid-template-columns: 1fr; } .picture:nth-child(n) { grid-column: 1 / -1; } li { grid-template-columns: 1fr; } }
+</style>

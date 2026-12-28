@@ -1,0 +1,59 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection, render } from 'astro:content';
+import Room from '../layouts/Room.astro';
+import Frame from '../components/Frame.astro';
+
+const all = await Promise.all((await getCollection('projects')).sort((a, b) => a.data.order - b.data.order)
+    .map(async (p) => ({ ...p.data, id: p.id, ...(await render(p)) })));
+const framed = all.filter((p) => p.image);
+const written = all.filter((p) => !p.image);
+---
+<Room title="Projects" description="Things Aaron Anidjar has built: Stack Chess, CitiesRec, an energy dashboard, a Mac app and more." heading="Projects" intro="" backdrop="sea">
+    <div class="wrap hang">
+        {framed.map(({ id, title, years, medium, image, links, Content }, i) => (
+            <article id={id} class:list={{ square: image!.width / image!.height < 1.2 }}>
+                <Frame><Image quality={80} src={image!} alt={`Screenshot of ${title}`} width={1080} loading={i < 2 ? 'eager' : 'lazy'} /></Frame>
+                <div class="label">
+                    <h2>{title}</h2>
+                    <p class="soft">{years}<br />{medium}</p>
+                    <div class="text"><Content /></div>
+                    {links.length > 0 && <p class="links">{links.map((l) => <a href={l.href}>{l.label}</a>)}</p>}
+                </div>
+            </article>
+        ))}
+    </div>
+    <ul class="wrap">
+        {written.map(({ id, title, years, medium, links, Content }) => (
+            <li id={id}>
+                <h2>{title}</h2>
+                <div>
+                    <Content />
+                    <p class="soft">{years}. {medium}.</p>
+                    {links.length > 0 && <p class="links">{links.map((l) => <a href={l.href}>{l.label}</a>)}</p>}
+                </div>
+            </li>
+        ))}
+    </ul>
+</Room>
+
+<style>
+    .hang { display: grid; gap: clamp(96px, 13vw, 210px); }
+    article { display: grid; grid-template-columns: 8fr 3fr; gap: clamp(36px, 5vw, 72px); align-items: end; }
+    article:nth-child(even) { grid-template-columns: 3fr 8fr; }
+    article:nth-child(even) :global(.frame) { order: 2; }
+    article.square { grid-template-columns: 6fr 5fr; }
+    .soft { margin-top: 2px; }
+    .text { margin-top: 10px; }
+    .links { display: flex; gap: 18px; margin-top: 8px; font: 500 0.9375rem/1 var(--sans); }
+    .links a { padding: 12px 0; }
+    ul { list-style: none; margin-block: clamp(96px, 13vw, 200px) 0; }
+    li { display: grid; grid-template-columns: 4fr 7fr; gap: 8px clamp(24px, 4vw, 56px); padding: 26px 0; border-top: 1px solid var(--rule); }
+    li h2 { font-size: clamp(1.5rem, 2.3vw, 2.1rem); }
+    li > div { max-width: 62ch; }
+    li .soft { margin-top: 8px; font: 400 0.9375rem/1.45 var(--sans); }
+    @media (max-width: 760px) {
+        article, article:nth-child(even), article.square, li { grid-template-columns: 1fr; }
+        article:nth-child(even) :global(.frame) { order: 0; }
+    }
+</style>

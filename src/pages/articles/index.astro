@@ -1,0 +1,38 @@
+---
+import { getCollection } from 'astro:content';
+import Cover from '../../components/Cover.astro';
+import Room from '../../layouts/Room.astro';
+import Frame from '../../components/Frame.astro';
+import { longDate } from '../../lib/videos';
+
+const articles = (await getCollection('articles')).sort((a, b) => +b.data.date - +a.data.date);
+---
+<Room title="Articles" description="Articles by Aaron Anidjar on programming, film and thinking clearly." heading="Articles" intro="Sorted newest -> oldest" backdrop="leaves">
+    <ol class="wrap">
+        {articles.map(({ id, data }, i) => (
+            <li>
+                <a href={`/articles/${id}`}>
+                    <div>
+                        <h2>{data.title}</h2>
+                        <p>{data.excerpt}</p>
+                        <time class="soft" datetime={data.date.toISOString().slice(0, 10)}>{longDate(data.date)}</time>
+                    </div>
+                    {(data.cover || data.coverUrl) && (
+                        <Frame><Cover cover={data.cover} coverUrl={data.coverUrl} width={828} height={552} loading={i < 2 ? 'eager' : 'lazy'} /></Frame>
+                    )}
+                </a>
+            </li>
+        ))}
+    </ol>
+</Room>
+
+<style>
+    ol { list-style: none; margin-block: 0; }
+    li + li { border-top: 1px solid var(--rule); }
+    a { display: grid; grid-template-columns: 1fr minmax(0, 32%); gap: 24px clamp(28px, 6vw, 88px); align-items: center; padding: 44px 0; text-decoration: none; }
+    li :global(.frame) { aspect-ratio: 3 / 2; }
+    h2 { font-size: clamp(1.75rem, 3.6vw, 3.1rem); }
+    p { margin-top: 12px; max-width: 54ch; color: var(--ink); font-size: 1.125rem; line-height: 1.5; text-wrap: pretty; }     /* only the title turns grey */
+    time { display: block; margin-top: 10px; font: 500 1rem/1.4 var(--sans); }
+    @media (max-width: 760px) { a { grid-template-columns: 1fr; } :global(.frame) { order: -1; } }
+</style>
